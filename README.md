@@ -165,7 +165,3 @@ SelfMediaAgent/
 ├── requirements.txt             # Python 依赖列表
 └── README.md
 ```
-
-## License
-
-MIT
