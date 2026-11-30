@@ -434,6 +434,333 @@ body {
   color: var(--brand-primary);
 }
 
+/* ========== 电商商品模式与洞察扩展 ========== */
+.mode-switch {
+  display: inline-flex;
+  background: #f4f0ed;
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 22px;
+}
+
+.mode-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 18px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.mode-btn.active {
+  background: #ffffff;
+  color: var(--brand-primary);
+  box-shadow: 0 2px 6px rgba(24, 24, 27, 0.07);
+}
+
+.product-form {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.p-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.p-field.full {
+  grid-column: 1 / -1;
+}
+
+.p-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.p-field input,
+.p-field textarea {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1.5px solid var(--border-input);
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: #ffffff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.p-field input:focus,
+.p-field textarea:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(255, 36, 66, 0.1);
+}
+
+.product-submit-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+/* 商品洞察卡片 */
+.insight-box {
+  background: linear-gradient(135deg, #fff8f8 0%, #faf7f5 100%);
+  border: 1px solid var(--brand-soft-border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+}
+
+.insight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.insight-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
+.insight-persona {
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: #ffffff;
+  border: 1px solid #f0e8e4;
+  padding: 3px 10px;
+  border-radius: 9999px;
+}
+
+.insight-summary {
+  font-size: 13.5px;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.insight-cols {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.insight-col {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #f0e8e4;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.insight-col-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.insight-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.insight-tag {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: #faf7f5;
+  color: var(--text-primary);
+  border: 1px solid #ede6e2;
+}
+
+/* 结构化选题增强 */
+.topic-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.topic-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.topic-angle-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #fff1f2;
+  color: #e11d48;
+}
+
+.topic-score-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.topic-reason {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* 渠道多选栏 & 多平台文案 Tab */
+.channel-picker {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #faf7f5;
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.channel-picker-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.channel-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-color);
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.channel-option:hover {
+  border-color: var(--brand-soft-border);
+}
+
+.channel-option.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-soft-bg);
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.channel-option.locked {
+  cursor: default;
+}
+
+.channel-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.5px solid #d4d4d8;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+  transition: all 0.16s ease;
+}
+
+.channel-option.active .channel-check {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary);
+}
+
+.channel-req-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid var(--brand-soft-border);
+  color: var(--brand-primary);
+}
+
+.channel-tabs {
+  display: inline-flex;
+  background: #f4f0ed;
+  padding: 3px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+
+.channel-tab {
+  border: none;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.16s;
+}
+
+.channel-tab.active {
+  background: #ffffff;
+  color: var(--brand-primary);
+  box-shadow: 0 1px 4px rgba(24, 24, 27, 0.08);
+}
+
+.stage-live-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--brand-soft-bg);
+  border: 1px solid var(--brand-soft-border);
+  color: var(--brand-primary);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 720px) {
+  .product-grid,
+  .insight-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ========== 步骤 1：选题卡片 ========== */
 .topic-list {
   display: flex;

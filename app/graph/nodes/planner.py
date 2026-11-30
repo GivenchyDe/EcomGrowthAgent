@@ -1,7 +1,6 @@
 """
-选题规划节点
-负责根据用户输入的主题方向生成候选选题
-使用结构化输出（非流式）+ token统计
+选题规划节点 (Campaign Planner)
+结合商品洞察输出 5 个结构化爆款选题（含切入角度、吸睛度评分与理由）
 """
 from typing import Dict, Any
 from app.graph.state import AgentState
@@ -10,54 +9,41 @@ from app.graph.metrics import MetricsContext, LLMUsage, merge_metrics
 
 
 async def plan_topics_node(state: AgentState) -> Dict[str, Any]:
-    """
-    选题规划节点（结构化输出 + 非流式）
-    
-    根据用户输入的主题方向，调用 LLM 生成候选选题列表
-    
-    Args:
-        state: 当前工作流状态
-        
-    Returns:
-        更新后的状态字段，包含：
-        - generated_topics: 选题标题列表（5个）
-        - node_metrics: 节点执行指标（包含 token 统计）
-    """
     topic_direction = state.get("topic_direction", "")
+    product_brief = state.get("product_brief") or {}
     existing_metrics = state.get("node_metrics", [])
-    
+
     with MetricsContext("plan_topics") as tracker:
         try:
-            # 获取 LLM 服务
             llm_service = get_llm_service()
-            
-            # 使用结构化输出方法
-            topics_response, usage_info = await llm_service.plan_topics(topic_direction)
-            
-            # 记录 LLM 使用信息
+            topics_response, usage_info = await llm_service.plan_topics(
+                topic_direction=topic_direction,
+                product_brief=product_brief,
+            )
+
             tracker.set_llm_usage(LLMUsage(
                 input_tokens=usage_info.input_tokens,
                 output_tokens=usage_info.output_tokens,
                 total_tokens=usage_info.total_tokens,
-                model=usage_info.model
+                model=usage_info.model,
             ))
-            
-            # 提取标题列表
-            generated_topics = [topic.title for topic in topics_response.topics]
-            
+
+            topic_candidates = [topic.model_dump() for topic in topics_response.topics]
+            generated_topics = [item["title"] for item in topic_candidates]
+
             result = {
                 "generated_topics": generated_topics,
+                "topic_candidates": topic_candidates,
                 "status": "topics_generated",
                 "error": "",
             }
-            
         except Exception as e:
             result = {
                 "generated_topics": [],
+                "topic_candidates": [],
                 "status": "error",
                 "error": f"生成选题失败: {str(e)}",
             }
-    
-    # 在 with 块结束后（tracker.stop() 已被调用），再获取指标
+
     result["node_metrics"] = merge_metrics(existing_metrics, tracker.to_dict())
     return result

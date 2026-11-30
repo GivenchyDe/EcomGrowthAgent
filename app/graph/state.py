@@ -1,27 +1,14 @@
 """
 LangGraph 状态定义模块
-定义工作流中流转的状态结构
+定义电商商品种草与合规营销 Multi-Agent 工作流中流转的状态结构
 
 LangGraph 1.0+ 推荐使用 TypedDict 定义状态
 """
-from typing import TypedDict, List, Literal, Annotated, Dict, Any
-from langgraph.graph.message import add_messages
+from typing import TypedDict, List, Literal, Dict, Any
 
 
 class NodeMetric(TypedDict, total=False):
-    """
-    单个节点的执行指标
-    
-    Attributes:
-        node_name: 节点名称
-        duration_ms: 执行耗时(毫秒)
-        input_tokens: 输入token数量
-        output_tokens: 输出token数量
-        total_tokens: 总token数量
-        start_time: 开始时间(ISO格式)
-        end_time: 结束时间(ISO格式)
-        model: 使用的模型名称
-    """
+    """单个节点的执行指标"""
     node_name: str
     duration_ms: float
     input_tokens: int
@@ -32,56 +19,96 @@ class NodeMetric(TypedDict, total=False):
     model: str
 
 
+class ProductInfo(TypedDict, total=False):
+    """用户输入的商品档案信息"""
+    name: str
+    category: str
+    price_range: str
+    selling_points: str
+    target_audience: str
+    buyer_pain_points: str
+
+
+class ProductBrief(TypedDict, total=False):
+    """Product Insight Agent 输出的结构化商品洞察"""
+    usp_list: List[str]
+    persona: str
+    pain_points: List[str]
+    hook_angles: List[str]
+    summary: str
+
+
+class TopicCandidate(TypedDict, total=False):
+    """带切入角与评分的结构化候选选题"""
+    title: str
+    angle: str
+    score: int
+    reason: str
+
+
+class ComplianceReport(TypedDict, total=False):
+    """Compliance & Quality Critic Agent 输出的质检报告"""
+    passed: bool
+    score: int
+    risk_level: Literal["low", "medium", "high"]
+    selling_point_coverage: int
+    rule_hits: List[Dict[str, Any]]
+    llm_issues: List[str]
+    suggestions: List[str]
+    auto_revision_count: int
+
+
 class AgentState(TypedDict, total=False):
     """
-    AI 内容运营助手的状态定义
-    
-    LangGraph 1.0+ 使用 TypedDict 定义状态结构
-    total=False 表示所有字段都是可选的
-    
-    Attributes:
-        topic_direction: 用户初始输入的主题方向
-        generated_topics: AI 生成的候选选题列表（标题列表）
-        selected_topic: 用户选中的选题
-        article_content: AI 生成的文章内容
-        review_feedback: 用户的审核反馈意见
-        review_status: 审核状态 (pending/approved/rejected)
-        revision_count: 修改次数
-        visual_points: 从文章中提取的图片文案要点
-        image_urls: 生成的图片 URL 列表
-        status: 当前工作流状态描述
-        error: 错误信息（如果有）
-        node_metrics: 各节点执行指标
+    电商商品种草与合规营销 Multi-Agent 状态定义
+    total=False 保证向下兼容历史会话数据
     """
-    # 选题阶段
+    # 商品输入与洞察阶段
     topic_direction: str
-    generated_topics: List[str]  # 选题标题列表
+    product_info: ProductInfo
+    product_brief: ProductBrief
+    target_platforms: List[str]
+
+    # 选题策划阶段
+    generated_topics: List[str]
+    topic_candidates: List[TopicCandidate]
     selected_topic: str
-    
-    # 写作阶段
+
+    # 多平台写作与合规反思阶段
     article_content: str
+    channel_contents: Dict[str, str]
+    compliance_report: ComplianceReport
+    critic_feedback: str
+    auto_revision_count: int
+
+    # 人工审核阶段
     review_feedback: str
     review_status: Literal["pending", "approved", "rejected"]
     revision_count: int
-    
-    # 视觉阶段
+
+    # 视觉与配图阶段
     visual_points: List[str]
     image_urls: List[str]
-    
-    # 工作流元数据
+
+    # 工作流元数据与指标
     status: str
     error: str
-    
-    # 节点执行指标
     node_metrics: List[NodeMetric]
 
 
-# 状态初始值
 INITIAL_STATE: AgentState = {
     "topic_direction": "",
+    "product_info": {},
+    "product_brief": {},
+    "target_platforms": ["xiaohongshu"],
     "generated_topics": [],
+    "topic_candidates": [],
     "selected_topic": "",
     "article_content": "",
+    "channel_contents": {},
+    "compliance_report": {},
+    "critic_feedback": "",
+    "auto_revision_count": 0,
     "review_feedback": "",
     "review_status": "pending",
     "revision_count": 0,

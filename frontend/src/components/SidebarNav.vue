@@ -15,7 +15,7 @@
             <path d="M12 2L14.8 8.6L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.6L12 2Z" fill="currentColor"/>
           </svg>
         </div>
-        <span class="brand-name">SelfMediaAgent</span>
+        <span class="brand-name">EcomGrowthAgent</span>
       </div>
       <button
         type="button"

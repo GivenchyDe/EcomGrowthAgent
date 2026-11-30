@@ -145,39 +145,45 @@ export async function deleteThread(threadId) {
  * @param {Object} callbacks - 回调函数对象
  * @param {string} streamMode - 流模式（此场景下忽略，使用普通 API）
  */
-export async function streamStartWorkflow(topicDirection, callbacks, streamMode = 'updates') {
+export async function streamStartWorkflow(topicDirection, callbacks, streamMode = 'updates', options = {}) {
   try {
-    // 先生成一个临时 thread_id 用于初始化回调
     callbacks.onInit?.({ thread_id: 'loading...' })
     callbacks.onStart?.({ stream_mode: streamMode })
     
-    // 调用普通 API
-    const res = await api.post('/workflow/start', {
-      topic_direction: topicDirection
-    })
+    const payload = {
+      topic_direction: topicDirection || ''
+    }
+    if (options.productInfo && Object.keys(options.productInfo).length > 0) {
+      payload.product_info = options.productInfo
+    }
+    if (options.targetPlatforms && options.targetPlatforms.length > 0) {
+      payload.target_platforms = options.targetPlatforms
+    }
+
+    const res = await api.post('/workflow/start', payload)
     const data = res.data
     
-    // 模拟流式事件回调
     callbacks.onInit?.({ thread_id: data.thread_id })
     
-    // 节点结束事件
     callbacks.onNodeEnd?.({
       node: 'plan_topics',
       metrics: data.node_metrics?.[0] || null
     })
     
-    // 更新事件
     callbacks.onUpdate?.('topic_selection', {
       generated_topics: data.generated_topics,
+      topic_candidates: data.topic_candidates || [],
+      product_brief: data.product_brief || {},
       node_metrics: data.node_metrics
     })
     
-    // 完成事件
     callbacks.onDone?.({
       status: data.status,
       interrupt_info: data.interrupt_info,
       values: {
         generated_topics: data.generated_topics,
+        topic_candidates: data.topic_candidates || [],
+        product_brief: data.product_brief || {},
         node_metrics: data.node_metrics
       }
     })
@@ -279,6 +285,12 @@ async function handleSSEStream(response, callbacks) {
             case 'resume':
               callbacks.onResume?.(data)
               break
+            case 'node_start':
+              callbacks.onNodeStart?.(data)
+              break
+            case 'node_end':
+              callbacks.onNodeEnd?.(data)
+              break
             case 'llm_start':
               callbacks.onLlmStart?.(data)
               break
@@ -309,7 +321,7 @@ async function handleSSEStream(response, callbacks) {
  * @param {string} selectedTopic - 选中的选题
  * @param {Object} callbacks - 回调函数对象
  */
-export function streamSelectTopic(threadId, selectedTopic, callbacks) {
+export function streamSelectTopic(threadId, selectedTopic, callbacks, targetPlatforms = ['xiaohongshu']) {
   const token = getToken()
   return fetch(`/api/v1/workflow/stream/resume/${threadId}`, {
     method: 'POST',
@@ -319,7 +331,10 @@ export function streamSelectTopic(threadId, selectedTopic, callbacks) {
     },
     body: JSON.stringify({
       action: 'select_topic',
-      data: { selected_topic: selectedTopic }
+      data: {
+        selected_topic: selectedTopic,
+        target_platforms: targetPlatforms
+      }
     })
   }).then(response => handleSSEStream(response, callbacks))
 }

@@ -16,7 +16,7 @@
                 <path d="M12 2L14.8 8.6L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.6L12 2Z" fill="currentColor"/>
               </svg>
             </div>
-            <span class="logo-text">SelfMediaAgent</span>
+            <span class="logo-text">EcomGrowthAgent</span>
           </div>
           <span class="brand-badge">
             <span class="badge-dot"></span>
@@ -27,11 +27,11 @@
         <!-- 核心 Slogan -->
         <div class="brand-hero">
           <h1>
-            让每一篇爆款笔记，<br />
-            从灵感到配图<span class="hero-accent">一气呵成</span>
+            从商品卖点到合规种草，<br />
+            多平台营销<span class="hero-accent">一气呵成</span>
           </h1>
           <p class="hero-desc">
-            面向自媒体创作者的 AI 内容运营工作台。融合人工审稿闭环与多模态生成，把选题、写稿、配图串联为可追踪的自动化流水线。
+            面向电商业务增长的多智能体营销工作台。融合商品痛点洞察、广告法合规自反思（Reflection）、多渠道文案与多模态生图闭环。
           </p>
         </div>
 
@@ -41,50 +41,51 @@
             <div class="preview-dots">
               <span></span><span></span><span></span>
             </div>
-            <span class="preview-title">AI 创作流水线 · 实时预览</span>
-            <span class="preview-pill">Workflow</span>
+            <span class="preview-title">电商营销 Multi-Agent · 实时流水线</span>
+            <span class="preview-pill">Multi-Agent</span>
           </div>
 
           <div class="pipeline-list">
             <div class="pipeline-item done">
               <span class="step-badge">1</span>
-              <span class="step-name">爆款选题生成</span>
+              <span class="step-name">商品卖点与痛点洞察</span>
               <span class="step-status">已完成</span>
             </div>
             <div class="pipeline-item done">
               <span class="step-badge">2</span>
-              <span class="step-name">人工确认选题</span>
-              <span class="step-status">已锁定</span>
+              <span class="step-name">多平台文案流式创作</span>
+              <span class="step-status">已完成</span>
             </div>
             <div class="pipeline-item running">
               <span class="step-badge">3</span>
-              <span class="step-name">流式撰写长文</span>
+              <span class="step-name">广告法合规自反思质检</span>
               <span class="step-status">
-                <span class="live-dot"></span>生成中
+                <span class="live-dot"></span>质检中
               </span>
             </div>
             <div class="pipeline-item pending">
               <span class="step-badge">4</span>
-              <span class="step-name">自动生成配图</span>
+              <span class="step-name">3:4 营销配图并行生成</span>
               <span class="step-status">待执行</span>
             </div>
           </div>
 
           <div class="preview-note">
-            <div class="note-title">「3个方法让你效率翻倍，打工人真的会谢✨」</div>
+            <div class="note-title">「便携意式咖啡机 · 3大卖点痛点直击✨」</div>
             <div class="note-tags">
-              <span>#干货分享</span>
-              <span>#效率工具</span>
-              <span>#小红书运营</span>
+              <span>#小红书种草</span>
+              <span>#抖音口播</span>
+              <span>#详情页卖点</span>
+              <span>#合规质检</span>
             </div>
           </div>
         </div>
 
         <!-- 底部能力标签 -->
         <footer class="brand-footer">
-          <span class="cap-tag">Doubao-Seed 2.1</span>
+          <span class="cap-tag">DeepSeek / Qwen</span>
           <span class="cap-tag">Seedream 5.0</span>
-          <span class="cap-tag">Human-in-the-loop</span>
+          <span class="cap-tag">Compliance Reflection</span>
         </footer>
       </div>
     </aside>
@@ -99,13 +100,13 @@
               <path d="M12 2L14.8 8.6L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.6L12 2Z" fill="currentColor"/>
             </svg>
           </div>
-          <span class="logo-text">SelfMediaAgent</span>
+          <span class="logo-text">EcomGrowthAgent</span>
         </div>
 
         <!-- 欢迎标题 -->
         <div class="panel-heading">
           <h2>{{ isLoginMode ? '欢迎回来' : '创建你的账号' }}</h2>
-          <p>{{ isLoginMode ? '登录 SelfMediaAgent，继续你的 AI 内容创作之旅' : '几秒钟完成注册，开启自动化爆款笔记生成' }}</p>
+          <p>{{ isLoginMode ? '登录 EcomGrowthAgent，开启电商多平台种草与合规营销' : '几秒钟完成注册，体验多智能体商品内容增长工作台' }}</p>
         </div>
 
         <!-- 滑动胶囊式 Tab 切换 -->
@@ -264,7 +265,7 @@
           </button>
         </form>
 
-        <p class="panel-footer">© SelfMediaAgent Studio · AI 自媒体内容创作工作台</p>
+        <p class="panel-footer">© EcomGrowthAgent · 电商增长与合规营销 Multi-Agent 工作台</p>
       </div>
     </main>
   </div>

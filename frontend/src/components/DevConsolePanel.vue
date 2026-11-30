@@ -197,8 +197,10 @@ function formatDuration(ms) {
 
 function getNodeDisplayName(nodeName) {
   const nameMap = {
-    plan_topics: '选题规划',
-    write_draft: '文章写作',
+    product_insight: '商品痛点洞察',
+    plan_topics: '爆款选题策划',
+    write_draft: '多平台文案创作',
+    compliance_critic: '合规与质量质检',
     extract_visuals: '提取配图要点',
     generate_images: '生成配图'
   }

@@ -7,7 +7,7 @@
           <div class="lb-actions">
             <a
               :href="currentUrl"
-              :download="`selfmedia_image_${currentIndex + 1}.png`"
+              :download="`ecomgrowth_image_${currentIndex + 1}.png`"
               class="lb-btn"
               title="下载原图"
             >

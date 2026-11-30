@@ -1,6 +1,6 @@
 """
 图片生成测试接口
-使用 Gemini 3 Pro Image Preview 生成小红书风格配图
+使用火山引擎方舟 Doubao-Seedream 生成电商营销配图
 """
 from typing import Optional
 from fastapi import APIRouter, HTTPException, status
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/image", tags=["Image"])
 
 class GenerateImageRequest(BaseModel):
     prompt: str = Field(..., description="图片描述文案")
-    optimize_for_xhs: bool = Field(True, description="是否优化为小红书爆款风格")
+    optimize_for_xhs: bool = Field(True, description="是否优化为高质感电商营销风格")
 
 
 class GenerateImageResponse(BaseModel):
@@ -27,7 +27,7 @@ async def generate_image(req: GenerateImageRequest) -> GenerateImageResponse:
     """
     生成单张图片（用于连通性测试）
     
-    - 默认会自动优化提示词，生成小红书爆款风格图片
+    - 默认会自动优化提示词，生成高质感电商营销风格图片
     - 图片比例固定为 3:4 竖版（适合手机浏览）
     """
     try:

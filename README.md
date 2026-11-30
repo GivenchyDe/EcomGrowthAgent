@@ -1,36 +1,43 @@
-# SelfMediaAgent
+# EcomGrowthAgent
 
-基于 **LangGraph 1.0+**、**FastAPI** 与 **Vue 3** 构建的自媒体（小红书）AI 内容运营助手。支持从选题策划、爆款长文撰写、人工介入审稿（Human-in-the-loop）到配图要点提炼与 AI 自动生图的全流程自动化工作流，并通过 PostgreSQL 持久化会话状态。
+> 面向电商业务增长场景的 **商品种草与合规营销 Multi-Agent 工作台** —— 基于 **LangGraph 1.0+**、**FastAPI**、**PostgreSQL** 与 **Vue 3** 构建。
 
-## 核心功能
+打通 **商品卖点与痛点洞察 → 结构化爆款策划 → 多平台种草文案流式创作 →《广告法》规则引擎 + LLM 自反思（Reflection）合规质检 → 人工终审（Human-in-the-loop）→ 3:4 营销配图并行生成** 全链路自动化闭环。
 
-- **AI 爆款选题生成**：根据主题方向自动生成 5 个小红书风格候选选题。
-- **Human-in-the-loop 人工介入**：在“选题确认”和“文章审稿”两个关键节点自动中断等待人工决策，支持审核驳回并结合修改意见重写。
-- **AI 文章流式撰写**：根据选定选题与修订意见生成结构清晰、口语化的 Markdown 长文。
-- **自动视觉要点提取与生图**：自动提炼 3 个配图描述，并调用火山引擎方舟 Doubao-Seedream 并行生成小红书风格配图。
-- **状态持久化与历史记录**：基于 PostgreSQL + `langgraph-checkpoint-postgres` 持久化工作流状态，支持多会话切换与管理。
-- **用户认证与可观测性**：内置 JWT 注册/登录鉴权、结构化日志（含 PII 敏感信息脱敏）及可选的 LangSmith 链路追踪。
+## 核心亮点
 
-## 工作流架构
+- **多智能体协作编排（Multi-Agent）**：基于 LangGraph `StateGraph` + Subgraphs + `Command` 动态路由，解耦商品洞察、选题策划、多渠道撰稿、合规质检与视觉生图五大角色。
+- **合规自反思闭环（Compliance Reflection Loop）**：结合**确定性《广告法》规则引擎**（覆盖极限词、医疗夸大词、虚假促销词、站外引流词）与 **LLM-as-a-Judge 质量打分**；一旦触发高风险违规或评分不达标，自动打回重稿（内置最大 2 次熔断防死循环），合规通过后再交人工终审。
+- **多平台自由分发**：支持自由勾选组合 **小红书种草笔记**、**抖音 60s 口播脚本** 与 **商品详情页卖点**，按首个勾选渠道流式生成主文案，其余渠道并行适配。
+- **多厂商异构模型路由**：文本推理/创作（DeepSeek / Qwen，OpenAI 兼容协议）与多模态生图（火山引擎方舟 Doubao-Seedream 5.0）完全解耦，兼顾成本与效果。
+- **状态持久化与可观测性**：PostgreSQL Checkpointer 持久化多轮会话状态与断点续跑，内置节点级耗时/Token 指标面板、Graph 流式日志终端与可选 LangSmith 追踪。
+- **离线单元测试**：内置合规规则拦截与 Reflection 路由熔断离线单元测试集，零 Token 消耗毫秒级回归验证。
+
+## Multi-Agent 工作流架构
 
 ```mermaid
 flowchart TD
-    START([START]) --> plan_topics["plan_topics<br/>(AI 生成 5 个候选选题)"]
-    plan_topics --> human_select["INTERRUPT: human_select_topic<br/>(人工选择选题)"]
-    human_select --> write_draft["write_draft<br/>(AI 撰写/修订文章草稿)"]
-    write_draft --> human_review["INTERRUPT: human_review<br/>(人工审稿：通过 / 驳回)"]
-    human_review -- "驳回 (携带修改意见)" --> write_draft
-    human_review -- "通过" --> extract_visuals["extract_visuals<br/>(提取 3 个视觉配图要点)"]
-    extract_visuals --> generate_images["generate_images<br/>(Doubao-Seedream 并行生成配图)"]
-    generate_images --> END([END])
+    START([START]) --> insight["1. Product Insight Agent<br/>(商品卖点 / 人群画像 / 买家痛点洞察)"]
+    insight --> planner["2. Campaign Planner Subgraph<br/>(生成 5 个带切入角与吸睛分的爆款选题)"]
+    planner --> h_select["INTERRUPT 1: human_select_topic<br/>(人工定题 + 自由选择多平台分发渠道)"]
+    h_select --> writer["3. Multi-Channel Copywriter Agent<br/>(流式生成主渠道文案 + 并行适配其他渠道)"]
+    writer --> critic["4. Compliance & Quality Critic Agent<br/>(规则引擎违禁词检测 + LLM 语义合规与质量评分)"]
+    critic -- "高风险违规 或 质量分<80<br/>且 auto_revision < 2 (Reflection 自动打回)" --> writer
+    critic -- "合规通过 / 触发最大修订熔断" --> h_review["INTERRUPT 2: human_review<br/>(人工终审：查看多渠道正文 + 合规质检报告)"]
+    h_review -- "人工驳回 (携带修改意见)" --> writer
+    h_review -- "人工通过" --> visuals["5. Visual Director Agent<br/>(提取封面 / 卖点 / 场景 3 组视觉描述)"]
+    visuals --> images["6. Image Generator Agent<br/>(Doubao-Seedream 5.0 并行生成 3:4 配图)"]
+    images --> END([END])
 ```
 
 ## 技术栈
 
 - **后端**：Python 3.10+、FastAPI、Uvicorn、LangGraph 1.0+、LangChain、SQLAlchemy (AsyncIO)、Pydantic v2、Structlog
-- **前端**：Vue 3、Vite、Axios
+- **前端**：Vue 3、Vite、Axios（暖白 + 珊瑚红现代工作台设计，内置商品示例预设、合规质检卡、Lightbox 大图预览与一键下载）
 - **数据库**：PostgreSQL 16（`asyncpg` + `psycopg3` / `AsyncPostgresSaver`）
-- **模型服务**：火山引擎方舟（文本生成 `Doubao-Seed` + 图像生成 `Doubao-Seedream`）
+- **异构模型路由**：
+  - 文本大模型：**DeepSeek**（`deepseek-chat`）或 **通义千问 Qwen**（`qwen-plus` / `qwen-turbo`）
+  - 图像生成模型：**火山引擎方舟 Doubao-Seedream 5.0**（`doubao-seedream-5-0-flash-260915`）
 
 ## 快速开始
 
@@ -45,7 +52,7 @@ docker run -d --name xhs-postgres \
   postgres:16
 ```
 
-> 后端启动时会自动创建 `users` 表和 LangGraph Checkpointer 所需的全部表结构，无需手动建表（初始化参考脚本见 `scripts/init_db.sql`）。
+> 后端启动时会自动创建 `users` 表及 LangGraph Checkpointer 所需表结构，无需手动建表（参考脚本见 `scripts/init_db.sql`）。
 
 ### 2. 配置环境变量
 
@@ -59,49 +66,37 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-重点配置项说明：
+核心配置说明：
 
 | 环境变量 | 必填 | 说明 |
 | :--- | :---: | :--- |
-| `DATABASE_URL` | 是 | SQLAlchemy 异步连接串，默认对应上述 Docker PostgreSQL |
-| `POSTGRES_URI` | 是 | LangGraph Checkpointer 连接串，需与 `DATABASE_URL` 指向同一数据库 |
-| `LLM_API_KEY` | 是 | 火山引擎方舟 API Key（需在方舟控制台开通对应模型） |
-| `LLM_MODEL` | 是 | 文章写作标准模型，默认 `doubao-seed-2-1-turbo-260628` |
-| `LLM_MODEL_FAST` | 是 | 选题与要点提取快速模型，默认 `doubao-seed-2-0-mini-260428` |
-| `IMAGE_API_KEY` | 是 | 图片生成 API Key（可直接复用火山引擎方舟 Key） |
-| `IMAGE_BASE_URL` | 是 | 默认 `https://ark.cn-beijing.volces.com/api/v3` |
-| `IMAGE_MODEL` | 是 | 文生图模型，默认 `doubao-seedream-5-0-flash-260915` |
-| `LANGCHAIN_TRACING_V2` | 否 | 是否启用 LangSmith 追踪（`true` / `false`） |
-| `JWT_SECRET_KEY` | 否 | JWT 签名密钥，生产环境建议自定义为随机强密钥 |
+| `DATABASE_URL` / `POSTGRES_URI` | 是 | PostgreSQL 异步连接串（默认对应上述 Docker 容器） |
+| `LLM_API_KEY` | 是 | 文本大模型 Key（支持 DeepSeek / 阿里云百炼 Qwen 等 OpenAI 兼容接口） |
+| `LLM_BASE_URL` | 是 | DeepSeek：`https://api.deepseek.com/v1`；Qwen：`https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| `LLM_MODEL` / `LLM_MODEL_FAST` | 是 | 文本标准模型与快速模型（如 `deepseek-chat` 或 `qwen-plus` / `qwen-turbo`） |
+| `IMAGE_API_KEY` | 是 | 火山引擎方舟 API Key（需开通 Seedream 文生图模型） |
+| `IMAGE_BASE_URL` / `IMAGE_MODEL` | 是 | 默认 `https://ark.cn-beijing.volces.com/api/v3` 与 `doubao-seedream-5-0-flash-260915` |
+| `LANGCHAIN_TRACING_V2` | 否 | 是否启用 LangSmith 链路追踪（`true` / `false`） |
 
-### 3. 安装并启动后端
+### 3. 启动后端服务
 
 ```bash
-# 创建并激活虚拟环境
 python -m venv .venv
 
 # Windows (PowerShell)
 .\.venv\Scripts\Activate.ps1
-
 # Linux / macOS
 source .venv/bin/activate
 
-# 安装依赖
 pip install -r requirements.txt
 
-# 启动后端服务（推荐，已内置 Windows SelectorEventLoop 兼容）
+# 推荐启动方式（已内置 Windows SelectorEventLoop 兼容）
 python -m app.main
 ```
 
-启动成功后可访问：
-- 健康检查：`http://localhost:8000/health`
-- Swagger API 文档：`http://localhost:8000/docs`
+启动后访问：`http://localhost:8000/docs`（Swagger 文档）或 `http://localhost:8000/health`。
 
-> **Windows 提示**：`psycopg` 异步模式要求 `SelectorEventLoop`，直接运行 `python -m app.main` 已内置兼容；如手动使用 `uvicorn` 启动，请加上 `--loop app.main:win_loop_factory`。
-
-### 4. 安装并启动前端
-
-新开一个终端窗口：
+### 4. 启动前端工作台
 
 ```bash
 cd frontend
@@ -109,59 +104,67 @@ npm install
 npm run dev
 ```
 
-启动后访问终端输出的地址（默认 `http://localhost:3000`，端口被占用时 Vite 会自动顺延至 `3001`）。首次使用请在登录页点击 **“立即注册”** 创建本地账号。
+访问终端输出地址（默认 `http://localhost:3000`，端口被占用时自动顺延至 `3001`）。首次使用请在登录页点击 **“注册”** 创建本地账号。
 
-## 核心 API 接口
+### 5. 运行离线单元测试
 
-| 模块 | 方法与路径 | 说明 |
-| :--- | :--- | :--- |
-| **认证** | `POST /api/v1/auth/register` | 用户注册（用户名 ≥ 3 字符，密码 ≥ 6 字符） |
-| **认证** | `POST /api/v1/auth/login` | 用户登录，返回 JWT Token |
-| **认证** | `GET /api/v1/auth/me` | 获取当前登录用户信息 |
-| **工作流** | `POST /api/v1/workflow/start` | 启动新工作流并生成候选选题 |
-| **工作流** | `GET /api/v1/workflow/state/{thread_id}` | 查询指定工作流当前状态 |
-| **工作流** | `POST /api/v1/workflow/resume/{thread_id}` | 恢复工作流（`select_topic` / `approve` / `reject`） |
-| **图片** | `POST /api/v1/image/generate` | 单张配图生成测试接口 |
+```bash
+python -m unittest discover -s test -p "test_*.py" -v
+```
+
+覆盖 4 大类《广告法》与平台违禁词拦截、Critic Reflection 自动打回、最大重试熔断与工作流图编译校验。
 
 ## 项目结构
 
 ```text
-SelfMediaAgent/
+EcomGrowthAgent/
 ├── app/
 │   ├── api/v1/
-│   │   ├── auth.py              # 注册与登录鉴权接口
-│   │   ├── workflow.py          # 工作流核心接口
-│   │   └── image.py             # 图片生成测试接口
-│   ├── core/
-│   │   ├── config.py            # 环境变量配置管理
-│   │   ├── db.py                # SQLAlchemy 异步数据库连接
-│   │   ├── security.py          # JWT 与密码哈希
-│   │   ├── logger.py            # 结构化日志系统
-│   │   ├── middleware.py        # 请求日志中间件
-│   │   ├── callbacks.py         # LangChain 回调
-│   │   └── pii_anonymizer.py    # 敏感信息脱敏
-│   ├── dependencies/
-│   │   └── auth.py              # 鉴权依赖注入
+│   │   ├── auth.py                  # JWT 注册与登录鉴权
+│   │   ├── workflow.py              # Multi-Agent 工作流与 SSE 流式接口
+│   │   └── image.py                 # 单图生成测试接口
+│   ├── core/                        # 配置、数据库、安全鉴权、结构化日志与 PII 脱敏
 │   ├── graph/
-│   │   ├── nodes/               # LangGraph 节点（planner / writer / visualizer / human）
-│   │   ├── subgraphs/           # 子图定义
-│   │   ├── state.py             # 图状态定义
-│   │   ├── workflow.py          # 工作流编排
-│   │   ├── metrics.py           # 节点耗时与 Token 统计
-│   │   └── utils.py             # PostgreSQL Checkpointer 管理
-│   ├── models/
-│   │   └── user.py              # User ORM 模型
+│   │   ├── nodes/
+│   │   │   ├── insight.py           # Product Insight Agent（商品痛点洞察）
+│   │   │   ├── planner.py           # Campaign Planner（结构化爆款选题）
+│   │   │   ├── writer.py            # Multi-Channel Copywriter（多平台流式创作）
+│   │   │   ├── critic.py            # Compliance & Quality Critic（合规自反思闭环）
+│   │   │   └── visualizer.py        # Visual Director & Image Generator
+│   │   ├── subgraphs/
+│   │   │   └── topic_selection.py   # 选题策划子图
+│   │   ├── state.py                 # AgentState 与商品/合规数据结构定义
+│   │   ├── workflow.py              # LangGraph 主图编排
+│   │   ├── metrics.py               # 节点耗时与 Token 指标采集
+│   │   └── utils.py                 # PostgreSQL Checkpointer 管理
 │   ├── services/
-│   │   ├── llm_service.py       # 火山引擎方舟文本模型服务
-│   │   └── image_service.py     # 火山引擎方舟生图服务
-│   └── main.py                  # FastAPI 应用入口
-├── frontend/                    # Vue 3 + Vite 前端应用
-├── scripts/
-│   └── init_db.sql              # 数据库初始化参考脚本
-├── static/images/generated/     # 运行时生成的配图存放目录（Git 已忽略）
+│   │   ├── compliance_service.py    # 确定性电商营销合规规则引擎
+│   │   ├── llm_service.py           # 文本大模型统一服务（DeepSeek / Qwen）
+│   │   └── image_service.py         # 火山引擎方舟 Seedream 生图服务
+│   └── main.py                      # FastAPI 应用入口（含 Windows 事件循环兼容）
+├── frontend/
+│   └── src/
+│       ├── components/
+│       │   ├── AuthPage.vue         # 现代分屏登录/注册页
+│       │   ├── SidebarNav.vue       # 历史创作侧边栏与用户栏
+│       │   ├── WorkflowStepper.vue  # 5 步工作流进度条
+│       │   ├── ComplianceCard.vue   # 合规与质量质检报告卡
+│       │   ├── ImageLightbox.vue    # 配图大图预览与下载弹窗
+│       │   └── DevConsolePanel.vue  # 节点指标与流式日志终端面板
+│       ├── App.vue                  # 主工作台
+│       ├── api.js                   # REST + SSE 客户端封装
+│       └── style.css                # 统一 Design Tokens 样式体系
 ├── test/
-│   └── test_db_connection.py    # 数据库连接测试脚本
-├── .env.example                 # 环境变量配置模板
-├── requirements.txt             # Python 依赖列表
+│   ├── test_compliance.py           # 合规规则引擎离线单测
+│   ├── test_workflow_routing.py     # Reflection 路由与熔断离线单测
+│   └── test_db_connection.py        # PostgreSQL 连通性测试脚本
+├── md/                              # 架构与界面改版设计文档
+├── scripts/init_db.sql              # 数据库初始化参考脚本
+├── .env.example                     # 环境变量模板
+├── requirements.txt                 # Python 依赖列表
 └── README.md
 ```
+
+## License
+
+MIT

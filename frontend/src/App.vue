@@ -4,7 +4,6 @@
 
   <!-- 主工作台页面 -->
   <div v-else class="app-layout">
-    <!-- 左侧历史与品牌侧边栏 -->
     <SidebarNav
       :open="sidebarOpen"
       :threads="threadList"
@@ -19,9 +18,7 @@
       @logout="handleLogout"
     />
 
-    <!-- 右侧主内容区 -->
     <div class="main-content">
-      <!-- 顶部 Sticky 导航条 -->
       <header class="topbar">
         <div class="topbar-left">
           <button
@@ -37,7 +34,7 @@
             </svg>
           </button>
           <span class="topbar-title">
-            {{ currentStep === 0 ? '内容创作工作台' : (topicDirection || '进行中的创作') }}
+            {{ currentStep === 0 ? '电商种草与合规营销工作台' : (topicDirection || '进行中的创作') }}
           </span>
           <span
             v-if="currentStep > 0"
@@ -80,107 +77,234 @@
       </header>
 
       <main class="workspace-container">
-        <!-- 5 步胶囊进度条 -->
         <WorkflowStepper
           :current-step="currentStep"
           :topic-direction="topicDirection"
           :selected-topic="selectedTopic"
         />
 
-        <!-- 全局消息提示 -->
         <div v-if="message" :class="['toast-banner', `toast-${messageType}`]">
           <span>{{ message }}</span>
         </div>
 
-        <!-- 步骤 0: 输入主题（灵感启动台） -->
+        <!-- 步骤 0: 商品档案录入 / 快捷主题启动台 -->
         <section v-if="currentStep === 0" class="card launcher-card">
-          <div class="launcher-badge">AI 爆款内容工厂</div>
-          <h1 class="launcher-title">今天想创作什么爆款内容？</h1>
-          <p class="launcher-desc">输入一个主题方向，AI 将依次为你策划选题、流式撰稿并生成 3:4 小红书配图</p>
+          <div class="launcher-badge">E-Commerce Growth &amp; Compliance Multi-Agent</div>
+          <h1 class="launcher-title">从商品洞察到合规种草，一站式生成</h1>
+          <p class="launcher-desc">
+            多智能体协作完成卖点提炼、爆款策划、多平台文案撰写、广告法合规自反思与 3:4 配图绘制
+          </p>
 
-          <div class="launcher-input-bar">
-            <span class="launcher-input-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 2L14.8 8.6L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.6L12 2Z" stroke-linejoin="round"/>
-              </svg>
-            </span>
-            <input
-              v-model="topicDirection"
-              type="text"
-              placeholder="例如：AI 效率工具、职场向上管理、极简家居好物..."
-              @keyup.enter="handleStart"
-            />
+          <div class="mode-switch">
             <button
               type="button"
-              class="btn btn-primary"
-              :disabled="!topicDirection.trim() || loading"
-              @click="handleStart"
+              class="mode-btn"
+              :class="{ active: inputMode === 'product' }"
+              @click="inputMode = 'product'"
             >
-              <span>{{ loading ? '生成中...' : '开始创作' }}</span>
-              <svg v-if="!loading" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M5 12h14m-6-6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+              电商商品模式
+            </button>
+            <button
+              type="button"
+              class="mode-btn"
+              :class="{ active: inputMode === 'quick' }"
+              @click="inputMode = 'quick'"
+            >
+              快捷主题模式
             </button>
           </div>
 
-          <div class="quick-chips">
-            <span class="quick-chips-label">热门灵感：</span>
-            <button
-              v-for="tag in inspirationTags"
-              :key="tag"
-              type="button"
-              class="chip-btn"
-              @click="topicDirection = tag"
-            >
-              {{ tag }}
-            </button>
+          <!-- 电商商品档案模式 -->
+          <div v-if="inputMode === 'product'" class="product-form">
+            <div class="preset-bar">
+              <span class="quick-chips-label">示例商品一键填充：</span>
+              <button
+                v-for="preset in productPresets"
+                :key="preset.name"
+                type="button"
+                class="chip-btn"
+                @click="applyPreset(preset)"
+              >
+                {{ preset.name }}
+              </button>
+            </div>
+
+            <div class="product-grid">
+              <div class="p-field">
+                <label>商品名称 *</label>
+                <input v-model="productForm.name" type="text" placeholder="例如：轻巧便携意式浓缩咖啡机" />
+              </div>
+              <div class="p-field">
+                <label>商品类目</label>
+                <input v-model="productForm.category" type="text" placeholder="例如：小家电 / 护肤美妆 / 家居" />
+              </div>
+              <div class="p-field">
+                <label>价格带</label>
+                <input v-model="productForm.price_range" type="text" placeholder="例如：299-399元" />
+              </div>
+              <div class="p-field">
+                <label>目标人群</label>
+                <input v-model="productForm.target_audience" type="text" placeholder="例如：22-35岁通勤打工人、租房党" />
+              </div>
+              <div class="p-field full">
+                <label>核心卖点 / USP</label>
+                <textarea
+                  v-model="productForm.selling_points"
+                  rows="2"
+                  placeholder="例如：仅重450g、15Bar高压萃取油脂绵密、兼容咖啡粉与胶囊、USB-C充电续航20杯"
+                ></textarea>
+              </div>
+              <div class="p-field full">
+                <label>买家/竞品评论痛点（可选）</label>
+                <textarea
+                  v-model="productForm.buyer_pain_points"
+                  rows="2"
+                  placeholder="例如：传统咖啡机太占地、清洗麻烦、外卖咖啡太贵且品质不稳定"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="product-submit-row">
+              <button
+                type="button"
+                class="btn btn-primary"
+                :disabled="!productForm.name.trim() || loading"
+                @click="handleStart"
+              >
+                <span>{{ loading ? '多智能体分析中...' : '启动商品洞察与爆款策划' }}</span>
+                <svg v-if="!loading" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M5 12h14m-6-6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
           </div>
+
+          <!-- 快捷主题模式 -->
+          <template v-else>
+            <div class="launcher-input-bar">
+              <span class="launcher-input-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2L14.8 8.6L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.6L12 2Z" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <input
+                v-model="topicDirection"
+                type="text"
+                placeholder="例如：AI 效率工具、职场向上管理、极简家居好物..."
+                @keyup.enter="handleStart"
+              />
+              <button
+                type="button"
+                class="btn btn-primary"
+                :disabled="!topicDirection.trim() || loading"
+                @click="handleStart"
+              >
+                <span>{{ loading ? '生成中...' : '开始创作' }}</span>
+                <svg v-if="!loading" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M5 12h14m-6-6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="quick-chips">
+              <span class="quick-chips-label">热门灵感：</span>
+              <button
+                v-for="tag in inspirationTags"
+                :key="tag"
+                type="button"
+                class="chip-btn"
+                @click="topicDirection = tag"
+              >
+                {{ tag }}
+              </button>
+            </div>
+          </template>
         </section>
 
-        <!-- 步骤 1: 选择选题 -->
+        <!-- 步骤 1: 商品洞察摘要 + 结构化选题 + 分发渠道选择 -->
         <section v-if="currentStep === 1" class="card">
           <div class="card-head">
             <div>
-              <div class="card-title">挑选一个爆款选题</div>
-              <div class="card-subtitle">点击选中最吸引你的标题，AI 将基于该选题为你撰写完整长文</div>
+              <div class="card-title">挑选爆款选题与分发渠道</div>
+              <div class="card-subtitle">已由 Product Insight Agent 完成卖点洞察，请选择最契合的标题进入创作</div>
             </div>
           </div>
 
-          <div v-if="loading && streamingTopicsText" class="streaming-content">
-            <div class="streaming-label">AI 正在策划候选选题...</div>
-            <div class="streaming-text">
-              {{ streamingTopicsText }}
-              <span class="typing-cursor"></span>
-            </div>
-          </div>
-
-          <div v-else-if="loading && generatedTopics.length === 0 && !streamingTopicsText" class="loading-box">
+          <div v-if="loading && displayTopicList.length === 0" class="loading-box">
             <div class="loading-spinner"></div>
-            <p>AI 正在结合小红书爆款公式构思选题...</p>
+            <p>Product Insight Agent 与 Campaign Planner 正在协作分析商品卖点并生成选题...</p>
           </div>
 
-          <div v-else class="topic-list">
-            <div
-              v-for="(topic, index) in generatedTopics"
-              :key="index"
-              class="topic-item"
-              :class="{ selected: selectedTopic === topic }"
-              @click="selectedTopic = topic"
-            >
-              <span class="topic-index">0{{ index + 1 }}</span>
-              <span class="topic-text">{{ topic }}</span>
-              <span class="topic-check" aria-hidden="true">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                  <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </span>
+          <template v-else>
+            <!-- 商品洞察摘要卡 -->
+            <div v-if="hasProductBrief" class="insight-box">
+              <div class="insight-head">
+                <span class="insight-title">Product Insight · 商品增长洞察</span>
+                <span v-if="productBrief.persona" class="insight-persona">目标人群：{{ productBrief.persona }}</span>
+              </div>
+              <div v-if="productBrief.summary" class="insight-summary">{{ productBrief.summary }}</div>
+              <div class="insight-cols">
+                <div v-if="productBrief.usp_list?.length" class="insight-col">
+                  <div class="insight-col-title">核心卖点 (USP)</div>
+                  <div class="insight-tags">
+                    <span v-for="(u, i) in productBrief.usp_list" :key="i" class="insight-tag">{{ u }}</span>
+                  </div>
+                </div>
+                <div v-if="productBrief.pain_points?.length" class="insight-col">
+                  <div class="insight-col-title">买家核心痛点</div>
+                  <div class="insight-tags">
+                    <span v-for="(p, i) in productBrief.pain_points" :key="i" class="insight-tag">{{ p }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div v-if="loading && generatedTopics.length > 0" class="loading-inline">
-              <div class="loading-spinner-sm"></div>
-              <span>正在生成更多选题...</span>
+            <!-- 候选选题列表 -->
+            <div class="topic-list">
+              <div
+                v-for="(item, index) in displayTopicList"
+                :key="index"
+                class="topic-item"
+                :class="{ selected: selectedTopic === item.title }"
+                @click="selectedTopic = item.title"
+              >
+                <span class="topic-index">0{{ index + 1 }}</span>
+                <div class="topic-body">
+                  <div class="topic-text">{{ item.title }}</div>
+                  <div v-if="item.angle || item.score || item.reason" class="topic-meta-row">
+                    <span v-if="item.angle" class="topic-angle-pill">{{ item.angle }}</span>
+                    <span v-if="item.score" class="topic-score-pill">吸睛分 {{ item.score }}</span>
+                    <span v-if="item.reason" class="topic-reason">{{ item.reason }}</span>
+                  </div>
+                </div>
+                <span class="topic-check" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </div>
             </div>
-          </div>
+
+            <!-- 多平台分发渠道选择 -->
+            <div class="channel-picker">
+              <span class="channel-picker-label">同步生成渠道：</span>
+              <button
+                v-for="ch in availableChannels"
+                :key="ch.key"
+                type="button"
+                class="channel-option"
+                :class="{ active: targetPlatforms.includes(ch.key) }"
+                @click="togglePlatform(ch.key)"
+              >
+                <span class="channel-check" aria-hidden="true">
+                  <svg v-if="targetPlatforms.includes(ch.key)" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                    <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span>{{ ch.label }}</span>
+              </button>
+            </div>
+          </template>
 
           <div class="btn-group">
             <button
@@ -189,46 +313,68 @@
               :disabled="!selectedTopic || loading"
               @click="handleSelectTopic"
             >
-              <span>确认选题并撰写</span>
+              <span>确认选题并开始多平台创作</span>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M5 12h14m-6-6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </button>
             <button type="button" class="btn btn-secondary" @click="handleReset">
-              重新输入主题
+              重新输入商品/主题
             </button>
           </div>
         </section>
 
-        <!-- 步骤 2: 审核文章 -->
+        <!-- 步骤 2: 合规质检报告 + 多平台文章审稿台 -->
         <section v-if="currentStep === 2" class="card">
           <div class="card-head">
             <div>
-              <div class="card-title">审核文章草稿</div>
-              <div class="card-subtitle">确认内容满意后点击通过，或输入修改意见让 AI 针对性重写</div>
+              <div class="card-title">人工终审与合规质检</div>
+              <div class="card-subtitle">已自动经过《广告法》规则引擎与 LLM 语义质检，确认无误后进入配图生成</div>
             </div>
-            <div v-if="articleContent" class="article-meta-bar">
-              <span class="word-count-pill">{{ articleContent.length }} 字</span>
+            <div v-if="activeChannelContent" class="article-meta-bar">
+              <span class="word-count-pill">{{ activeChannelContent.length }} 字</span>
               <button type="button" class="btn btn-secondary btn-sm" @click="copyArticle">
-                {{ copied ? '✓ 已复制' : '复制文案' }}
+                {{ copied ? '✓ 已复制' : '复制当前文案' }}
               </button>
             </div>
           </div>
 
+          <div v-if="loading && activeStageNotice" class="stage-live-banner">
+            <div class="loading-spinner-sm"></div>
+            <span>{{ activeStageNotice }}</span>
+          </div>
+
           <div v-if="loading && !articleContent" class="loading-box">
             <div class="loading-spinner"></div>
-            <p>AI 正在为你流式撰写爆款文章...</p>
+            <p>Copywriter Agent 正在为你流式撰写营销文案...</p>
           </div>
 
           <template v-else>
+            <!-- 合规质检报告卡片 -->
+            <ComplianceCard v-if="!loading" :report="complianceReport" />
+
+            <!-- 多渠道切换 Tab -->
+            <div v-if="availableContentTabs.length > 1" class="channel-tabs">
+              <button
+                v-for="tab in availableContentTabs"
+                :key="tab.key"
+                type="button"
+                class="channel-tab"
+                :class="{ active: activeChannelTab === tab.key }"
+                @click="activeChannelTab = tab.key"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+
             <div class="article-content">
-              {{ articleContent }}
-              <span v-if="loading" class="typing-cursor"></span>
+              {{ activeChannelContent }}
+              <span v-if="loading && activeChannelTab === primaryPlatform" class="typing-cursor"></span>
             </div>
 
             <div class="feedback-section">
               <div class="feedback-header">
-                <label for="review-feedback">修改意见（驳回重写时可选填）</label>
+                <label for="review-feedback">人工修改意见（驳回重写时可选填）</label>
                 <div class="feedback-chips">
                   <button
                     v-for="tip in quickFeedbacks"
@@ -246,7 +392,7 @@
                 id="review-feedback"
                 v-model="feedback"
                 class="textarea"
-                placeholder="例如：开头更有悬念感，增加具体实操步骤，语气更像朋友聊天..."
+                placeholder="例如：突出便携与性价比卖点，开头更有悬念感，语气更像真实买家分享..."
                 :disabled="loading"
               ></textarea>
             </div>
@@ -279,8 +425,8 @@
         <section v-if="currentStep === 3" class="card">
           <div class="card-head">
             <div>
-              <div class="card-title">正在并行生成小红书配图</div>
-              <div class="card-subtitle">AI 正在根据文章提炼的视觉要点绘制 3:4 竖版高清配图，预计需要 15–30 秒</div>
+              <div class="card-title">正在并行生成电商营销配图</div>
+              <div class="card-subtitle">Visual Director 正在根据商品卖点绘制 3:4 竖版高清配图，预计需要 15–30 秒</div>
             </div>
           </div>
 
@@ -304,11 +450,10 @@
 
         <!-- 步骤 4: 成品交付 -->
         <template v-if="currentStep === 4">
-          <!-- 配图画廊 -->
           <section v-if="imageUrls.length > 0" class="card">
             <div class="card-head">
               <div>
-                <div class="card-title">小红书配图成品（{{ imageUrls.length }} 张）</div>
+                <div class="card-title">AI 营销配图成品（{{ imageUrls.length }} 张）</div>
                 <div class="card-subtitle">点击图片可放大预览细节，悬停可一键下载原图</div>
               </div>
             </div>
@@ -327,7 +472,7 @@
                   </button>
                   <a
                     :href="url"
-                    :download="`selfmedia_image_${index + 1}.png`"
+                    :download="`ecomgrowth_image_${index + 1}.png`"
                     class="overlay-btn"
                     @click.stop
                   >
@@ -338,21 +483,36 @@
             </div>
           </section>
 
-          <!-- 最终文章 -->
           <section class="card">
             <div class="card-head">
               <div>
-                <div class="card-title">最终文章正文</div>
-                <div class="card-subtitle">可直接复制到小红书发布</div>
+                <div class="card-title">最终营销文案成品</div>
+                <div class="card-subtitle">已通过合规质检，可按渠道切换并一键复制发布</div>
               </div>
               <div class="article-meta-bar">
-                <span class="word-count-pill">{{ articleContent.length }} 字</span>
+                <span class="word-count-pill">{{ activeChannelContent.length }} 字</span>
                 <button type="button" class="btn btn-primary btn-sm" @click="copyArticle">
-                  {{ copied ? '✓ 已复制全文' : '一键复制全文' }}
+                  {{ copied ? '✓ 已复制文案' : '一键复制当前文案' }}
                 </button>
               </div>
             </div>
-            <div class="article-content">{{ articleContent }}</div>
+
+            <ComplianceCard :report="complianceReport" />
+
+            <div v-if="availableContentTabs.length > 1" class="channel-tabs">
+              <button
+                v-for="tab in availableContentTabs"
+                :key="tab.key"
+                type="button"
+                class="channel-tab"
+                :class="{ active: activeChannelTab === tab.key }"
+                @click="activeChannelTab = tab.key"
+              >
+                {{ tab.label }}
+              </button>
+            </div>
+
+            <div class="article-content">{{ activeChannelContent }}</div>
 
             <div v-if="visualPoints.length > 0" class="visual-summary" style="margin-top: 20px; margin-bottom: 0;">
               <div class="visual-summary-title">配图视觉要点参考</div>
@@ -372,7 +532,6 @@
           </section>
         </template>
 
-        <!-- 开发者指标与流式日志面板（默认折叠） -->
         <DevConsolePanel
           v-model:open="devPanelOpen"
           v-model:active-tab="devPanelTab"
@@ -385,7 +544,6 @@
       </main>
     </div>
 
-    <!-- 配图放大预览弹窗 -->
     <ImageLightbox
       :visible="lightboxVisible"
       :images="imageUrls"
@@ -396,12 +554,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import AuthPage from './components/AuthPage.vue'
 import SidebarNav from './components/SidebarNav.vue'
 import WorkflowStepper from './components/WorkflowStepper.vue'
 import ImageLightbox from './components/ImageLightbox.vue'
 import DevConsolePanel from './components/DevConsolePanel.vue'
+import ComplianceCard from './components/ComplianceCard.vue'
 import {
   getWorkflowState,
   getAllThreads,
@@ -415,9 +574,42 @@ import {
   getCurrentUser
 } from './api.js'
 
-// ============== 快捷灵感与审稿标签 ==============
+// ============== 预设与常量 ==============
 const inspirationTags = ['AI 效率工具', '职场向上管理', 'Python 实战技巧', '极简家居好物', '周末咖啡探店']
-const quickFeedbacks = ['语言更口语化', '增加实操步骤', '开头更有悬念', '精简篇幅']
+const quickFeedbacks = ['突出核心卖点', '语言更口语化', '增加实操对比', '精简篇幅']
+
+const availableChannels = [
+  { key: 'xiaohongshu', label: '小红书种草笔记' },
+  { key: 'douyin', label: '抖音 60s 口播脚本' },
+  { key: 'detail_page', label: '商品详情页卖点' }
+]
+
+const productPresets = [
+  {
+    name: '轻巧便携意式浓缩咖啡机',
+    category: '便携小家电',
+    price_range: '299-399元',
+    target_audience: '22-35岁通勤打工人、租房党、露营爱好者',
+    selling_points: '机身仅重450g、15Bar高压萃取油脂绵密、兼容咖啡粉与胶囊、USB-C充电续航20杯、可拆洗防烫设计',
+    buyer_pain_points: '传统咖啡机太占桌面、清洗麻烦、每天点外卖咖啡太贵且口味不稳定'
+  },
+  {
+    name: '积雪草舒缓修护精华液',
+    category: '护肤美妆',
+    price_range: '159-219元',
+    target_audience: '换季泛红敏感肌、熬夜暗沉年轻女性',
+    selling_points: '4重积雪草精粹+泛醇B5、0酒精0香精温和配方、清爽水感不黏腻、妆前打底不搓泥',
+    buyer_pain_points: '换季脸颊泛红刺痛、厚重面霜闷痘、很多精华涂完卡粉搓泥'
+  },
+  {
+    name: '分区支撑人体工学护腰椅',
+    category: '办公家居',
+    price_range: '699-899元',
+    target_audience: '久坐程序员、居家办公人群、备考学生',
+    selling_points: '自适应双背动态追腰、透气植绒网布久坐不闷汗、3D联动扶手、135度大角度午休后仰',
+    buyer_pain_points: '普通电脑椅久坐腰酸背痛、夏天坐垫闷热出汗、椅背贴合度差'
+  }
+]
 
 // ============== 认证状态 ==============
 const isLoggedIn = ref(false)
@@ -463,9 +655,7 @@ onUnmounted(() => {
 })
 
 watch(isLoggedIn, (newVal) => {
-  if (newVal) {
-    fetchThreadList()
-  }
+  if (newVal) fetchThreadList()
 })
 
 // ============== 界面交互状态 ==============
@@ -481,6 +671,20 @@ const copied = ref(false)
 const lightboxVisible = ref(false)
 const lightboxIndex = ref(0)
 
+const inputMode = ref('product')
+const productForm = reactive({
+  name: '',
+  category: '',
+  price_range: '',
+  target_audience: '',
+  selling_points: '',
+  buyer_pain_points: ''
+})
+
+function applyPreset(preset) {
+  Object.assign(productForm, preset)
+}
+
 function openDevPanel(tab) {
   if (devPanelOpen.value && devPanelTab.value === tab) {
     devPanelOpen.value = false
@@ -495,10 +699,97 @@ function openLightbox(index) {
   lightboxVisible.value = true
 }
 
+function togglePlatform(key) {
+  const idx = targetPlatforms.value.indexOf(key)
+  if (idx >= 0) {
+    if (targetPlatforms.value.length <= 1) {
+      showMessage('请至少保留一个分发渠道', 'info')
+      return
+    }
+    targetPlatforms.value.splice(idx, 1)
+  } else {
+    targetPlatforms.value.push(key)
+  }
+}
+
+// ============== 工作流状态 ==============
+const currentStep = ref(0)
+const loading = ref(false)
+const activeStageNotice = ref('')
+const message = ref('')
+const messageType = ref('info')
+
+const threadId = ref('')
+const workflowStatus = ref('')
+const interruptInfo = ref(null)
+
+const topicDirection = ref('')
+const productBrief = ref({})
+const targetPlatforms = ref(['xiaohongshu', 'douyin'])
+const generatedTopics = ref([])
+const topicCandidates = ref([])
+const selectedTopic = ref('')
+const articleContent = ref('')
+const channelContents = ref({})
+const activeChannelTab = ref('xiaohongshu')
+const complianceReport = ref({})
+const feedback = ref('')
+const imageUrls = ref([])
+const visualPoints = ref([])
+const nodeMetrics = ref([])
+
+const hasProductBrief = computed(() => {
+  const b = productBrief.value
+  return Boolean(b && (b.summary || b.usp_list?.length || b.pain_points?.length))
+})
+
+const displayTopicList = computed(() => {
+  if (topicCandidates.value.length > 0) {
+    return topicCandidates.value
+  }
+  return generatedTopics.value.map(t => ({ title: t }))
+})
+
+const primaryPlatform = computed(() => targetPlatforms.value[0] || 'xiaohongshu')
+
+const availableContentTabs = computed(() => {
+  const labelMap = {
+    xiaohongshu: '小红书种草笔记',
+    douyin: '抖音 60s 口播脚本',
+    detail_page: '商品详情页卖点'
+  }
+  const contents = channelContents.value || {}
+  const keys = Object.keys(contents).filter(k => contents[k])
+  if (keys.length === 0) {
+    const p = primaryPlatform.value
+    return [{ key: p, label: labelMap[p] || p }]
+  }
+  return keys.map(k => ({ key: k, label: labelMap[k] || k }))
+})
+
+const activeChannelContent = computed(() => {
+  const contents = channelContents.value || {}
+  if (contents[activeChannelTab.value]) {
+    return contents[activeChannelTab.value]
+  }
+  return articleContent.value
+})
+
+const stepStatusLabel = computed(() => {
+  const labels = {
+    1: '等待选题',
+    2: '合规审稿',
+    3: '生图中',
+    4: '已完成'
+  }
+  return labels[currentStep.value] || '进行中'
+})
+
 async function copyArticle() {
-  if (!articleContent.value) return
+  const text = activeChannelContent.value
+  if (!text) return
   try {
-    await navigator.clipboard.writeText(articleContent.value)
+    await navigator.clipboard.writeText(text)
     copied.value = true
     setTimeout(() => { copied.value = false }, 2000)
   } catch {
@@ -508,6 +799,14 @@ async function copyArticle() {
 
 function appendFeedback(tip) {
   feedback.value = feedback.value ? `${feedback.value}；${tip}` : tip
+}
+
+function showMessage(msg, type = 'info') {
+  message.value = msg
+  messageType.value = type
+  setTimeout(() => {
+    if (message.value === msg) message.value = ''
+  }, 5000)
 }
 
 // ============== 流式日志 ==============
@@ -520,14 +819,12 @@ function addStreamLog(type, data, source = '') {
     second: '2-digit',
     fractionalSecondDigits: 3
   })
-
   const log = {
     type,
     time,
     source,
     ...(type === 'llm_token' ? { content: data } : { data, message: getLogMessage(type, data) })
   }
-
   streamLogs.value.push(log)
   if (streamLogs.value.length > 500) {
     streamLogs.value = streamLogs.value.slice(-400)
@@ -555,193 +852,181 @@ function clearStreamLogs() {
   streamLogs.value = []
 }
 
-// ============== 工作流状态 ==============
-const currentStep = ref(0)
-const loading = ref(false)
-const message = ref('')
-const messageType = ref('info')
-
-const threadId = ref('')
-const workflowStatus = ref('')
-const interruptInfo = ref(null)
-
-const topicDirection = ref('')
-const generatedTopics = ref([])
-const selectedTopic = ref('')
-const streamingTopicsText = ref('')
-const articleContent = ref('')
-const feedback = ref('')
-const imageUrls = ref([])
-const visualPoints = ref([])
-const nodeMetrics = ref([])
-
-const stepStatusLabel = computed(() => {
-  const labels = {
-    1: '等待选题',
-    2: '等待审稿',
-    3: '生图中',
-    4: '已完成'
-  }
-  return labels[currentStep.value] || '进行中'
-})
-
-function showMessage(msg, type = 'info') {
-  message.value = msg
-  messageType.value = type
-  setTimeout(() => {
-    if (message.value === msg) {
-      message.value = ''
-    }
-  }, 5000)
-}
-
-// ============== 工作流操作 ==============
+// ============== 工作流核心操作 ==============
 async function handleStart() {
-  if (!topicDirection.value.trim()) return
+  const isProduct = inputMode.value === 'product'
+  const direction = isProduct ? productForm.name.trim() : topicDirection.value.trim()
+  if (!direction) return
 
+  topicDirection.value = direction
   loading.value = true
   message.value = ''
   generatedTopics.value = []
-  streamingTopicsText.value = ''
+  topicCandidates.value = []
+  productBrief.value = {}
   currentStep.value = 1
 
+  const productPayload = isProduct ? { ...productForm } : {}
+
   try {
-    await streamStartWorkflow(topicDirection.value, {
-      onInit: (data) => {
-        threadId.value = data.thread_id
-        addStreamLog('init', data, 'start')
-      },
-      onStart: (data) => addStreamLog('start', data, 'start'),
-      onNodeStart: (data) => addStreamLog('node_start', data, 'start'),
-      onNodeEnd: (data) => {
-        addStreamLog('node_end', data, 'start')
-        if (data.metrics) {
-          nodeMetrics.value = [...nodeMetrics.value, data.metrics]
-        }
-      },
-      onLlmStart: (data) => addStreamLog('llm_start', data, 'start'),
-      onLlmToken: (content) => addStreamLog('llm_token', content, 'start'),
-      onLlmEnd: (data) => addStreamLog('llm_end', data, 'start'),
-      onUpdate: (node, output) => {
-        addStreamLog('update', { node, output }, 'start')
-        if (node === 'topic_selection' || node === 'plan_topics' || node.includes('plan_topics')) {
-          if (output.generated_topics?.length > 0) {
-            generatedTopics.value = output.generated_topics
+    await streamStartWorkflow(
+      direction,
+      {
+        onInit: (data) => {
+          threadId.value = data.thread_id
+          addStreamLog('init', data, 'start')
+        },
+        onStart: (data) => addStreamLog('start', data, 'start'),
+        onNodeEnd: (data) => addStreamLog('node_end', data, 'start'),
+        onUpdate: (node, output) => {
+          addStreamLog('update', { node, output }, 'start')
+          if (output.generated_topics?.length) generatedTopics.value = output.generated_topics
+          if (output.topic_candidates?.length) topicCandidates.value = output.topic_candidates
+          if (output.product_brief) productBrief.value = output.product_brief
+          if (output.node_metrics) nodeMetrics.value = output.node_metrics
+        },
+        onDone: (data) => {
+          addStreamLog('done', data, 'start')
+          workflowStatus.value = data.status
+          interruptInfo.value = data.interrupt_info
+          const topicsFromVal = data.values?.generated_topics || []
+          const candidatesFromVal = data.values?.topic_candidates || []
+          const topicsFromInterrupt = data.interrupt_info?.options || []
+          const candidatesFromInterrupt = data.interrupt_info?.topic_candidates || []
+
+          if (topicsFromVal.length) {
+            generatedTopics.value = topicsFromVal
+          } else if (topicsFromInterrupt.length) {
+            generatedTopics.value = topicsFromInterrupt
           }
-        }
-        if (output.node_metrics) {
-          nodeMetrics.value = output.node_metrics
+
+          if (candidatesFromVal.length) {
+            topicCandidates.value = candidatesFromVal
+          } else if (candidatesFromInterrupt.length) {
+            topicCandidates.value = candidatesFromInterrupt
+          }
+
+          if (data.values?.product_brief) productBrief.value = data.values.product_brief
+          if (data.values?.node_metrics) nodeMetrics.value = data.values.node_metrics
+          loading.value = false
+          showMessage('商品洞察与爆款选题已生成，请选择继续', 'success')
+          fetchThreadList()
+        },
+        onError: (errorMsg) => {
+          addStreamLog('error', { message: errorMsg }, 'start')
+          loading.value = false
+          currentStep.value = 0
+          showMessage(`启动失败: ${errorMsg}`, 'error')
         }
       },
-      onState: (data) => addStreamLog('state', data, 'start'),
-      onDone: (data) => {
-        addStreamLog('done', data, 'start')
-        workflowStatus.value = data.status
-        interruptInfo.value = data.interrupt_info
-        if (data.interrupt_info?.options?.length > 0 && generatedTopics.value.length === 0) {
-          generatedTopics.value = data.interrupt_info.options
-        }
-        if (data.values?.generated_topics?.length > 0) {
-          generatedTopics.value = data.values.generated_topics
-        }
-        if (data.values?.node_metrics) {
-          nodeMetrics.value = data.values.node_metrics
-        }
-        streamingTopicsText.value = ''
-        loading.value = false
-        showMessage('选题已生成，请选择一个继续', 'success')
-        fetchThreadList()
-      },
-      onError: (errorMsg) => {
-        addStreamLog('error', { message: errorMsg }, 'start')
-        loading.value = false
-        streamingTopicsText.value = ''
-        currentStep.value = 0
-        showMessage(`启动失败: ${errorMsg}`, 'error')
-      }
-    }, 'updates')
+      'updates',
+      { productInfo: productPayload, targetPlatforms: targetPlatforms.value }
+    )
   } catch (error) {
     loading.value = false
-    streamingTopicsText.value = ''
     currentStep.value = 0
     showMessage(`启动失败: ${error.message}`, 'error')
   }
 }
 
+function buildStreamDraftCallbacks(source, onErrorFallbackStep) {
+  let writePass = 0
+  return {
+    onResume: (data) => addStreamLog('resume', data, source),
+    onStart: (data) => addStreamLog('start', data, source),
+    onNodeStart: (data) => {
+      addStreamLog('node_start', data, source)
+      if (data?.node === 'write_draft') {
+        writePass += 1
+        if (writePass > 1) {
+          articleContent.value = ''
+          activeStageNotice.value = `触发合规 Reflection 自动反思（第 ${writePass - 1} 次），AI 正在重写违规片段...`
+        } else {
+          activeStageNotice.value = 'Copywriter Agent 正在流式撰写主推文案与多渠道内容...'
+        }
+      } else if (data?.node === 'compliance_critic') {
+        activeStageNotice.value = 'Compliance Critic Agent 正在执行《广告法》规则校验与质量打分...'
+      }
+    },
+    onNodeEnd: (data) => addStreamLog('node_end', data, source),
+    onLlmStart: (data) => addStreamLog('llm_start', data, source),
+    onLlmToken: (content) => {
+      articleContent.value += content
+      const p = primaryPlatform.value
+      channelContents.value = { ...channelContents.value, [p]: articleContent.value }
+      addStreamLog('llm_token', content, source)
+    },
+    onLlmEnd: (data) => addStreamLog('llm_end', data, source),
+    onDone: (data) => {
+      addStreamLog('done', data, source)
+      workflowStatus.value = data.status
+      interruptInfo.value = data.interrupt_info
+      const vals = data.values || {}
+      const p = primaryPlatform.value
+      if (vals.article_content) articleContent.value = vals.article_content
+      if (vals.channel_contents && Object.keys(vals.channel_contents).length > 0) {
+        channelContents.value = vals.channel_contents
+      } else if (articleContent.value) {
+        channelContents.value = { [p]: articleContent.value }
+      }
+      complianceReport.value = vals.compliance_report || {}
+      if (vals.node_metrics) nodeMetrics.value = vals.node_metrics
+      const firstKey = Object.keys(channelContents.value)[0] || p
+      activeChannelTab.value = firstKey
+      activeStageNotice.value = ''
+      loading.value = false
+      showMessage(
+        source === 'reject' ? '文章已按意见重写并通过质检' : '多平台文案与合规质检已完成，请终审',
+        'success'
+      )
+    },
+    onError: (errorMsg) => {
+      addStreamLog('error', { message: errorMsg }, source)
+      activeStageNotice.value = ''
+      loading.value = false
+      if (onErrorFallbackStep !== null) currentStep.value = onErrorFallbackStep
+      showMessage(`操作失败: ${errorMsg}`, 'error')
+    }
+  }
+}
+
 async function handleSelectTopic() {
   if (!selectedTopic.value) return
-
   loading.value = true
   currentStep.value = 2
   articleContent.value = ''
+  channelContents.value = {}
+  complianceReport.value = {}
+  activeChannelTab.value = primaryPlatform.value
+  activeStageNotice.value = 'Copywriter Agent 正在流式撰写主推文案...'
 
   try {
-    await streamSelectTopic(threadId.value, selectedTopic.value, {
-      onResume: (data) => addStreamLog('resume', data, 'select_topic'),
-      onStart: (data) => addStreamLog('start', data, 'select_topic'),
-      onNodeStart: (data) => addStreamLog('node_start', data, 'select_topic'),
-      onNodeEnd: (data) => addStreamLog('node_end', data, 'select_topic'),
-      onLlmStart: (data) => addStreamLog('llm_start', data, 'select_topic'),
-      onLlmToken: (content) => {
-        articleContent.value += content
-        addStreamLog('llm_token', content, 'select_topic')
-      },
-      onLlmEnd: (data) => addStreamLog('llm_end', data, 'select_topic'),
-      onUpdate: (node, output) => {
-        addStreamLog('update', { node, output }, 'select_topic')
-        if (node === 'write_draft' && output.article_content) {
-          articleContent.value = output.article_content
-        }
-        if (output.node_metrics) {
-          nodeMetrics.value = output.node_metrics
-        }
-      },
-      onDone: (data) => {
-        addStreamLog('done', data, 'select_topic')
-        workflowStatus.value = data.status
-        interruptInfo.value = data.interrupt_info
-        if (data.values?.article_content) {
-          articleContent.value = data.values.article_content
-        }
-        if (data.values?.node_metrics) {
-          nodeMetrics.value = data.values.node_metrics
-        }
-        loading.value = false
-        showMessage('文章草稿已生成，请审核', 'success')
-      },
-      onError: (errorMsg) => {
-        addStreamLog('error', { message: errorMsg }, 'select_topic')
-        loading.value = false
-        currentStep.value = 1
-        showMessage(`操作失败: ${errorMsg}`, 'error')
-      }
-    }, 'events')
+    await streamSelectTopic(
+      threadId.value,
+      selectedTopic.value,
+      buildStreamDraftCallbacks('select_topic', 1),
+      targetPlatforms.value
+    )
   } catch (error) {
     loading.value = false
-    showMessage(`操作失败: ${error.message}`, 'error')
+    activeStageNotice.value = ''
     currentStep.value = 1
+    showMessage(`操作失败: ${error.message}`, 'error')
   }
 }
 
 async function handleApprove() {
   loading.value = true
   currentStep.value = 3
-
   try {
     await streamApproveArticle(threadId.value, {
       onResume: (data) => addStreamLog('resume', data, 'approve'),
       onStart: (data) => addStreamLog('start', data, 'approve'),
       onUpdate: (node, output) => {
         addStreamLog('update', { node, output }, 'approve')
-        if (output.visual_points) {
-          visualPoints.value = output.visual_points
-        }
-        if (output.image_urls) {
-          imageUrls.value = output.image_urls
-        }
-        if (output.node_metrics) {
-          nodeMetrics.value = output.node_metrics
-        }
+        if (output.visual_points) visualPoints.value = output.visual_points
+        if (output.image_urls) imageUrls.value = output.image_urls
+        if (output.node_metrics) nodeMetrics.value = output.node_metrics
       },
       onDone: (data) => {
         addStreamLog('done', data, 'approve')
@@ -750,11 +1035,9 @@ async function handleApprove() {
           articleContent.value = data.values?.article_content || articleContent.value
           imageUrls.value = data.values?.image_urls || []
           visualPoints.value = data.values?.visual_points || []
-          if (data.values?.node_metrics) {
-            nodeMetrics.value = data.values.node_metrics
-          }
+          if (data.values?.node_metrics) nodeMetrics.value = data.values.node_metrics
           currentStep.value = 4
-          showMessage('创作已完成！', 'success')
+          showMessage('全部营销文案与配图已生成完毕！', 'success')
           fetchThreadList()
         }
         loading.value = false
@@ -776,51 +1059,22 @@ async function handleApprove() {
 async function handleReject() {
   loading.value = true
   articleContent.value = ''
+  channelContents.value = {}
+  complianceReport.value = {}
+  activeChannelTab.value = 'xiaohongshu'
   const currentFeedback = feedback.value
   feedback.value = ''
+  activeStageNotice.value = '正在根据人工审稿意见重新撰写...'
 
   try {
-    await streamRejectArticle(threadId.value, currentFeedback, {
-      onResume: (data) => addStreamLog('resume', data, 'reject'),
-      onStart: (data) => addStreamLog('start', data, 'reject'),
-      onNodeStart: (data) => addStreamLog('node_start', data, 'reject'),
-      onNodeEnd: (data) => addStreamLog('node_end', data, 'reject'),
-      onLlmStart: (data) => addStreamLog('llm_start', data, 'reject'),
-      onLlmToken: (content) => {
-        articleContent.value += content
-        addStreamLog('llm_token', content, 'reject')
-      },
-      onLlmEnd: (data) => addStreamLog('llm_end', data, 'reject'),
-      onUpdate: (node, output) => {
-        addStreamLog('update', { node, output }, 'reject')
-        if (node === 'write_draft' && output.article_content) {
-          articleContent.value = output.article_content
-        }
-        if (output.node_metrics) {
-          nodeMetrics.value = output.node_metrics
-        }
-      },
-      onDone: (data) => {
-        addStreamLog('done', data, 'reject')
-        workflowStatus.value = data.status
-        interruptInfo.value = data.interrupt_info
-        if (data.values?.article_content) {
-          articleContent.value = data.values.article_content
-        }
-        if (data.values?.node_metrics) {
-          nodeMetrics.value = data.values.node_metrics
-        }
-        loading.value = false
-        showMessage('文章已按意见重写，请重新审核', 'info')
-      },
-      onError: (errorMsg) => {
-        addStreamLog('error', { message: errorMsg }, 'reject')
-        loading.value = false
-        showMessage(`操作失败: ${errorMsg}`, 'error')
-      }
-    }, 'events')
+    await streamRejectArticle(
+      threadId.value,
+      currentFeedback,
+      buildStreamDraftCallbacks('reject', null)
+    )
   } catch (error) {
     loading.value = false
+    activeStageNotice.value = ''
     showMessage(`操作失败: ${error.message}`, 'error')
   }
 }
@@ -831,15 +1085,20 @@ function handleReset() {
   workflowStatus.value = ''
   interruptInfo.value = null
   topicDirection.value = ''
+  productBrief.value = {}
   generatedTopics.value = []
+  topicCandidates.value = []
   selectedTopic.value = ''
-  streamingTopicsText.value = ''
   articleContent.value = ''
+  channelContents.value = {}
+  activeChannelTab.value = 'xiaohongshu'
+  complianceReport.value = {}
   feedback.value = ''
   imageUrls.value = []
   visualPoints.value = []
   nodeMetrics.value = []
   message.value = ''
+  activeStageNotice.value = ''
   streamLogs.value = []
 }
 
@@ -862,27 +1121,29 @@ async function fetchThreadList() {
 
 async function handleSwitchThread(targetThreadId) {
   if (targetThreadId === threadId.value) return
-
   loading.value = true
   message.value = ''
 
   try {
     const state = await getWorkflowState(targetThreadId)
-
     threadId.value = targetThreadId
     workflowStatus.value = state.status
     interruptInfo.value = state.interrupt_info
 
     const values = state.values || {}
     topicDirection.value = values.topic_direction || ''
+    productBrief.value = values.product_brief || {}
+    targetPlatforms.value = values.target_platforms || ['xiaohongshu']
     generatedTopics.value = values.generated_topics || []
+    topicCandidates.value = values.topic_candidates || []
     selectedTopic.value = values.selected_topic || ''
     articleContent.value = values.article_content || ''
+    channelContents.value = values.channel_contents || (values.article_content ? { [targetPlatforms.value[0] || 'xiaohongshu']: values.article_content } : {})
+    activeChannelTab.value = Object.keys(channelContents.value)[0] || targetPlatforms.value[0] || 'xiaohongshu'
+    complianceReport.value = values.compliance_report || {}
     imageUrls.value = values.image_urls || []
     visualPoints.value = values.visual_points || []
     feedback.value = ''
-
-    streamingTopicsText.value = ''
     streamLogs.value = []
 
     const rawMetrics = state.node_metrics || values.node_metrics || []
@@ -922,12 +1183,9 @@ function determineCurrentStep(state) {
 
 async function handleDeleteThread(targetThreadId) {
   if (!confirm('确定要删除这条历史记录吗？')) return
-
   try {
     await deleteThread(targetThreadId)
-    if (targetThreadId === threadId.value) {
-      handleReset()
-    }
+    if (targetThreadId === threadId.value) handleReset()
     await fetchThreadList()
     showMessage('删除成功', 'success')
   } catch (error) {

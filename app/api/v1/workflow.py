@@ -40,12 +40,19 @@ class NodeMetricInfo(BaseModel):
 
 
 class StartWorkflowRequest(BaseModel):
-    """启动工作流请求"""
+    """启动工作流请求（支持快捷主题模式与电商商品档案模式）"""
     topic_direction: str = Field(
-        ..., 
-        description="主题方向，例如：AI技术、Python开发",
-        min_length=1,
+        default="",
+        description="主题方向，例如：AI技术、便携咖啡机",
         max_length=200
+    )
+    product_info: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="结构化商品档案（name/category/price_range/selling_points/target_audience/buyer_pain_points）"
+    )
+    target_platforms: Optional[List[str]] = Field(
+        default=None,
+        description="目标分发渠道列表：xiaohongshu / douyin / detail_page"
     )
 
 
@@ -54,6 +61,8 @@ class StartWorkflowResponse(BaseModel):
     thread_id: str = Field(..., description="工作流线程ID")
     status: str = Field(..., description="当前状态")
     generated_topics: List[str] = Field(default=[], description="生成的选题标题列表")
+    topic_candidates: List[Dict[str, Any]] = Field(default=[], description="带切入角与评分的结构化选题列表")
+    product_brief: Dict[str, Any] = Field(default={}, description="Product Insight Agent 输出的商品洞察")
     message: str = Field(..., description="提示信息")
     interrupt_info: Optional[Dict[str, Any]] = Field(default=None, description="中断信息")
     node_metrics: List[NodeMetricInfo] = Field(default=[], description="节点执行指标")
@@ -150,13 +159,21 @@ async def start_workflow(
         包含 thread_id 和生成的选题列表
     """
     try:
+        product_info = request.product_info or {}
+        resolved_direction = (request.topic_direction or "").strip() or (product_info.get("name") or "").strip()
+        if not resolved_direction:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="请提供主题方向或商品名称"
+            )
+
         # 生成唯一的线程 ID（包含用户ID前缀用于隔离）
         thread_id = f"{current_user.id}_{uuid.uuid4()}"
         
         # 记录工作流启动
         app_logger.workflow_started(
             thread_id=thread_id,
-            topic_direction=request.topic_direction
+            topic_direction=resolved_direction
         )
         
         # 获取编译后的图
@@ -168,21 +185,28 @@ async def start_workflow(
         # 初始输入
         initial_input = {
             **INITIAL_STATE,
-            "topic_direction": request.topic_direction,
+            "topic_direction": resolved_direction,
+            "product_info": product_info,
+            "target_platforms": request.target_platforms or ["xiaohongshu"],
             "status": "started",
         }
         
         # 运行图直到第一个中断点
-        # LangGraph 1.0+ 中 ainvoke 会在遇到 interrupt() 时暂停
         result = await graph.ainvoke(initial_input, config)
         
         # 获取状态快照以获取中断信息
         state_snapshot = await graph.aget_state(config)
         interrupt_info = extract_interrupt_info(state_snapshot)
         
-        # 获取生成的选题
-        generated_topics = result.get("generated_topics", [])
-        current_status = result.get("status", "unknown")
+        # 获取生成的选题与商品洞察（子图在 interrupt 暂停时，选题数据位于 interrupt_info 中）
+        generated_topics = result.get("generated_topics") or (
+            interrupt_info.get("options", []) if isinstance(interrupt_info, dict) else []
+        )
+        topic_candidates = result.get("topic_candidates") or (
+            interrupt_info.get("topic_candidates", []) if isinstance(interrupt_info, dict) else []
+        )
+        product_brief = result.get("product_brief", {})
+        current_status = "topics_generated" if generated_topics else result.get("status", "unknown")
         node_metrics = result.get("node_metrics", [])
         
         # 记录阶段变化
@@ -196,7 +220,9 @@ async def start_workflow(
             thread_id=thread_id,
             status=current_status,
             generated_topics=generated_topics,
-            message="工作流已启动，请选择一个选题继续",
+            topic_candidates=topic_candidates,
+            product_brief=product_brief,
+            message="商品洞察与选题已生成，请选择一个选题继续",
             interrupt_info=interrupt_info,
             node_metrics=node_metrics
         )
@@ -259,13 +285,21 @@ async def get_workflow_state(
         # 获取中断信息
         interrupt_info = extract_interrupt_info(state_snapshot)
         
+        # 组装状态值（兼容子图暂停在 interrupt 时的选题数据回填）
+        values = dict(state_snapshot.values)
+        if isinstance(interrupt_info, dict):
+            if not values.get("generated_topics") and interrupt_info.get("options"):
+                values["generated_topics"] = interrupt_info["options"]
+            if not values.get("topic_candidates") and interrupt_info.get("topic_candidates"):
+                values["topic_candidates"] = interrupt_info["topic_candidates"]
+        
         # 获取节点指标
-        node_metrics = state_snapshot.values.get("node_metrics", [])
+        node_metrics = values.get("node_metrics", [])
         
         return WorkflowStateResponse(
             thread_id=thread_id,
-            status=state_snapshot.values.get("status", "unknown"),
-            values=dict(state_snapshot.values),
+            status=values.get("status", "unknown"),
+            values=values,
             next_nodes=next_nodes,
             is_completed=is_completed,
             interrupt_info=interrupt_info,
@@ -335,6 +369,7 @@ async def resume_workflow(
                 )
             resume_value = {
                 "selected_topic": request.data["selected_topic"],
+                "target_platforms": request.data.get("target_platforms"),
             }
             # 记录选题
             app_logger.topic_selected(
@@ -681,24 +716,36 @@ async def stream_graph_updates(
             "total_tokens": 0
         }
         
-        # 使用 astream_events 获取 LLM token 级别的流式输出
+        # 使用 astream_events 获取 LLM token 级别的流式输出与多节点事件
         async for event in graph.astream_events(input_data, config, version="v2"):
             event_kind = event.get("event", "")
             event_name = event.get("name", "")
             event_data = event.get("data", {})
-            
-            if event_kind == "on_chat_model_start":
+            event_tags = event.get("tags", []) or []
+
+            if event_kind == "on_chain_start" and event_name in ("write_draft", "compliance_critic"):
+                yield format_sse_event("node_start", {
+                    "node": event_name
+                })
+
+            elif event_kind == "on_chain_end" and event_name in ("write_draft", "compliance_critic"):
+                yield format_sse_event("node_end", {
+                    "node": event_name
+                })
+
+            elif event_kind == "on_chat_model_start":
                 yield format_sse_event("llm_start", {
                     "model": event_name
                 })
                 
             elif event_kind == "on_chat_model_stream":
-                # LLM token 级别的流式输出 - 文章生成的核心
-                chunk = event_data.get("chunk", {})
-                if hasattr(chunk, "content") and chunk.content:
-                    yield format_sse_event("llm_token", {
-                        "content": chunk.content
-                    })
+                # 仅流式推送主推种草文案，避免 Critic JSON 或副渠道文案混入正文流
+                if "primary_draft" in event_tags:
+                    chunk = event_data.get("chunk", {})
+                    if hasattr(chunk, "content") and chunk.content:
+                        yield format_sse_event("llm_token", {
+                            "content": chunk.content
+                        })
                     
             elif event_kind == "on_chat_model_end":
                 output = event_data.get("output", {})
@@ -802,6 +849,7 @@ async def stream_resume_workflow(
                     return
                 resume_value = {
                     "selected_topic": request.data["selected_topic"],
+                    "target_platforms": request.data.get("target_platforms"),
                 }
                 
             elif request.action == "reject":
